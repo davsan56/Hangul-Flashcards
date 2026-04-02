@@ -10,26 +10,39 @@ import SwiftData
 
 @main
 struct HangulFlashcardsApp: App {
-    var sharedModelContainer: ModelContainer = {
+    let sharedModelContainer: ModelContainer
+    
+    init() {
         let schema = Schema([
             Flashcard.self,
+            Category.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            sharedModelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
         } catch {
-            // If migration fails, clear the old data and create a fresh container
-            print("Failed to create ModelContainer, attempting to reset: \(error)")
+            print("Failed to create ModelContainer: \(error)")
+            
+            // TEMPORARY FIX: Reset the database for development
+            // This will delete all existing data, but allow the app to run
+            print("Resetting database due to schema changes...")
             do {
-                // Try creating with in-memory first, then switch to persistent
-                let freshContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
-                return freshContainer
+                try FileManager.default.removeItem(at: modelConfiguration.url)
+                print("Database reset complete. Creating fresh container.")
+                sharedModelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
             } catch {
-                fatalError("Could not create ModelContainer even after reset: \(error)")
+                print("Failed to reset database: \(error)")
+                // Fallback to in-memory storage
+                do {
+                    let fallbackConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+                    sharedModelContainer = try ModelContainer(for: schema, configurations: [fallbackConfig])
+                } catch {
+                    fatalError("Could not create ModelContainer: \(error)")
+                }
             }
         }
-    }()
+    }
 
     var body: some Scene {
         WindowGroup {

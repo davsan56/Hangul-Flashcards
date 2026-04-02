@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ResultsView: View {
     let manager: FlashcardManager
@@ -18,7 +19,6 @@ struct ResultsView: View {
             Image(systemName: manager.incorrectCount == 0 ? "trophy.fill" : "checkmark.circle.fill")
                 .font(.system(size: 80))
                 .foregroundColor(manager.incorrectCount == 0 ? .yellow : .green)
-                .padding()
             
             Text("Session Complete!")
                 .font(.largeTitle)
@@ -26,10 +26,10 @@ struct ResultsView: View {
             
             // Statistics
             VStack(spacing: 15) {
-                StatRow(label: "Total Cards", value: "\(manager.shuffledCards.count)")
+                StatRow(label: "Accuracy", value: String(format: "%.0f%%", manager.accuracy), color: .blue)
                 StatRow(label: "Correct", value: "\(manager.correctCount)", color: .green)
                 StatRow(label: "Incorrect", value: "\(manager.incorrectCount)", color: .red)
-                StatRow(label: "Accuracy", value: String(format: "%.0f%%", manager.accuracy), color: .blue)
+                StatRow(label: "Total", value: "\(manager.shuffledCards.count)", color: .primary)
             }
             .padding()
             .background(Color.white.opacity(0.2))
@@ -71,7 +71,7 @@ struct ResultsView: View {
             .padding(.horizontal, 40)
             .padding(.bottom, 40)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, 50)
     }
 }
 

@@ -12,13 +12,14 @@ import Translation
 struct AddEditWordView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Category.name) private var categories: [Category]
     
     var flashcard: Flashcard?
     
     @State private var hangulText: String = ""
     @State private var englishText: String = ""
     @State private var romanizationText: String = ""
-    @State private var selectedCategory: FlashcardCategory = .word
+    @State private var selectedCategory: Category?
     @State private var translationConfig: TranslationSession.Configuration?
     
     var isEditing: Bool {
@@ -30,7 +31,7 @@ struct AddEditWordView: View {
         _hangulText = State(initialValue: flashcard?.hangul ?? "")
         _englishText = State(initialValue: flashcard?.english ?? "")
         _romanizationText = State(initialValue: flashcard?.romanization ?? "")
-        _selectedCategory = State(initialValue: flashcard?.categoryEnum ?? .word)
+        _selectedCategory = State(initialValue: flashcard?.category)
     }
     
     var body: some View {
@@ -71,6 +72,16 @@ struct AddEditWordView: View {
                         .font(.title2)
                         .foregroundColor(.secondary)
                 }
+                
+                Section(header: Text("Category")) {
+                    Picker("Category", selection: $selectedCategory) {
+                        Text("Uncategorized").tag(Category?.none)
+                        ForEach(categories) { category in
+                            Text(category.name).tag(category as Category?)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
             }
             .navigationTitle(isEditing ? "Edit Word" : "Add Word")
             .navigationBarTitleDisplayMode(.inline)
@@ -109,11 +120,12 @@ struct AddEditWordView: View {
             flashcard.hangul = hangulText
             flashcard.english = englishText
             flashcard.romanization = romanizationText.isEmpty ? nil : romanizationText
-            flashcard.category = selectedCategory.rawValue
+            flashcard.category = selectedCategory
         } else {
-            // Create new card (always as .word category)
+            // Create new card with selected category (default to "Words" if none selected)
             let rom = romanizationText.isEmpty ? nil : romanizationText
-            let newCard = Flashcard(hangul: hangulText, english: englishText, romanization: rom, category: .word)
+            let defaultCategory = selectedCategory ?? categories.first(where: { $0.name == "Words" })
+            let newCard = Flashcard(hangul: hangulText, english: englishText, romanization: rom, category: defaultCategory)
             modelContext.insert(newCard)
         }
         

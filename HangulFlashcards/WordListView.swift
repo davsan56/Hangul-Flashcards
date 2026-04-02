@@ -12,13 +12,57 @@ struct WordListView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Flashcard.createdAt, order: .reverse) private var flashcards: [Flashcard]
+    @Query(sort: \Category.name) private var categories: [Category]
     @State private var showingAddSheet = false
     @State private var editingCard: Flashcard?
+    @State private var selectedCategoryFilter: String = "All"
+    
+    var filteredFlashcards: [Flashcard] {
+        if selectedCategoryFilter == "All" {
+            return flashcards
+        } else {
+            return flashcards.filter { $0.categoryName == selectedCategoryFilter }
+        }
+    }
+    
+    var availableCategories: [String] {
+        var cats = ["All"]
+        cats.append(contentsOf: categories.map { $0.name })
+        // Add any categories that exist in flashcards but not in the categories list
+        let flashcardCategories = Set(flashcards.compactMap { $0.categoryName })
+        for category in flashcardCategories where !cats.contains(category) {
+            cats.append(category)
+        }
+        return cats.sorted()
+    }
     
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(flashcards) { card in
+            VStack {
+                // Category filter picker
+                HStack {
+                    Text("Filter by Category:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Picker("Category", selection: $selectedCategoryFilter) {
+                        ForEach(availableCategories, id: \.self) { categoryName in
+                            Text(categoryName).tag(categoryName)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    
+                    Spacer()
+                    
+                    Text("\(filteredFlashcards.count) words")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.horizontal)
+                .padding(.top)
+                
+                List {
+                    ForEach(filteredFlashcards) { card in
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(card.hangul)
@@ -30,11 +74,11 @@ struct WordListView: View {
                                     .foregroundColor(.secondary)
                                 Text("•")
                                     .foregroundColor(.secondary)
-                                Text(card.categoryEnum.rawValue)
+                                Text(card.categoryName)
                                     .font(.caption)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
-                                    .background(categoryColor(for: card.categoryEnum))
+                                    .background(categoryColor(for: card.category))
                                     .foregroundColor(.white)
                                     .cornerRadius(4)
                             }
@@ -75,23 +119,28 @@ struct WordListView: View {
             }
         }
     }
+    }
     
     private func deleteCards(at offsets: IndexSet) {
         for index in offsets {
-            modelContext.delete(flashcards[index])
+            modelContext.delete(filteredFlashcards[index])
         }
     }
     
-    private func categoryColor(for category: FlashcardCategory) -> Color {
-        switch category {
-        case .vowel:
+    private func categoryColor(for category: Category?) -> Color {
+        guard let category = category else {
+            return .gray // Uncategorizeed
+        }
+        
+        switch category.name {
+        case "Vowels":
             return .green
-        case .consonant:
+        case "Consonants":
             return .orange
-        case .word:
+        case "Words":
             return .blue
-        case .all:
-            return .gray
+        default:
+            return .purple // Custom categories
         }
     }
 }
