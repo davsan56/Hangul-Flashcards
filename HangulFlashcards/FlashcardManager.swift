@@ -25,15 +25,15 @@ class FlashcardManager {
     var incorrectCards: Set<UUID> = []
     var isComplete: Bool = false
     
-    private var category: FlashcardCategory
+    private var categoryName: String
     
-    init(category: FlashcardCategory = .all) {
-        self.category = category
+    init(categoryName: String = "All") {
+        self.categoryName = categoryName
         loadState()
     }
     
     private var stateKey: String {
-        "FlashcardManager_\(category.rawValue)"
+        "FlashcardManager_\(categoryName)"
     }
     
     private func saveState() {

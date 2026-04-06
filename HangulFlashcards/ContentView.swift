@@ -25,7 +25,7 @@ struct ContentView: View {
     }
     
     var currentManager: FlashcardManager {
-        managers[selectedCategoryName] ?? FlashcardManager(category: .all)
+        managers[selectedCategoryName] ?? FlashcardManager(categoryName: selectedCategoryName)
     }
     
     var filteredFlashcards: [Flashcard] {
@@ -327,7 +327,7 @@ struct ContentView: View {
         // Create managers for all categories
         for categoryName in availableCategories {
             if managers[categoryName] == nil {
-                managers[categoryName] = FlashcardManager(category: .all) // We'll use a generic manager
+                managers[categoryName] = FlashcardManager(categoryName: categoryName)
             }
             
             let filtered: [Flashcard]
